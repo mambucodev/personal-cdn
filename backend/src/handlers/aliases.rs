@@ -16,7 +16,7 @@ use crate::{
 /// Alias routes (for deleting by alias ID)
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/{alias_id}", axum::routing::delete(delete_alias))
+        .route("/:alias_id", axum::routing::delete(delete_alias))
 }
 
 /// List all aliases for a file

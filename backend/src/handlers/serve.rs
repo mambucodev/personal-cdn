@@ -12,7 +12,7 @@ use crate::{AppState, error::AppError, services::storage};
 /// Public CDN routes for serving files
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/{endpoint}/{filename}", axum::routing::get(serve_file))
+        .route("/:endpoint/:filename", axum::routing::get(serve_file))
 }
 
 /// Serve a file by project endpoint and filename (or alias)

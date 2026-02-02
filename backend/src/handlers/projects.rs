@@ -21,15 +21,15 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", axum::routing::get(list_projects).post(create_project))
         .route(
-            "/{project_id}",
+            "/:project_id",
             axum::routing::get(get_project)
                 .put(update_project)
                 .delete(delete_project),
         )
         // File routes nested under projects
-        .route("/{project_id}/files", axum::routing::get(list_files).post(upload_files))
+        .route("/:project_id/files", axum::routing::get(list_files).post(upload_files))
         .route(
-            "/{project_id}/files/{file_id}",
+            "/:project_id/files/:file_id",
             axum::routing::get(get_file)
                 .put(rename_file)
                 .delete(delete_file),
