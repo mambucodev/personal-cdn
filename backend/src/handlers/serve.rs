@@ -6,6 +6,7 @@ use axum::{
     response::Response,
 };
 use tokio::fs;
+use tokio_util::io::ReaderStream;
 
 use crate::{AppState, error::AppError, services::storage};
 
@@ -65,10 +66,13 @@ async fn serve_file(
         }
     };
 
-    // Read file from storage
+    // Stream file from storage (avoids loading entire file into memory)
     let file_path = storage::get_file_path(&state.config.storage_path, &file.storage_filename);
-    let data = fs::read(&file_path).await
-        .map_err(|e| AppError::Storage(format!("Failed to read file: {}", e)))?;
+    let metadata = fs::metadata(&file_path).await
+        .map_err(|e| AppError::Storage(format!("Failed to stat file: {}", e)))?;
+    let file_handle = fs::File::open(&file_path).await
+        .map_err(|e| AppError::Storage(format!("Failed to open file: {}", e)))?;
+    let stream = ReaderStream::new(file_handle);
 
     // Determine content type
     let content_type = file.mime_type
@@ -78,9 +82,9 @@ async fn serve_file(
     let response = Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, content_type)
-        .header(header::CONTENT_LENGTH, data.len())
+        .header(header::CONTENT_LENGTH, metadata.len())
         .header(header::CACHE_CONTROL, "public, max-age=86400")
-        .body(Body::from(data))
+        .body(Body::from_stream(stream))
         .map_err(|e| AppError::Internal(anyhow::anyhow!("Failed to build response: {}", e)))?;
 
     Ok(response)

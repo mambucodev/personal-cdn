@@ -70,4 +70,5 @@ CREATE INDEX IF NOT EXISTS idx_files_served ON files(project_id, served_filename
 CREATE INDEX IF NOT EXISTS idx_aliases_project ON aliases(project_id, alias_name);
 CREATE INDEX IF NOT EXISTS idx_aliases_file ON aliases(file_id);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_hash ON refresh_tokens(token_hash);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_expires ON refresh_tokens(expires_at);

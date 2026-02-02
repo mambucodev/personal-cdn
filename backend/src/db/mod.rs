@@ -20,15 +20,17 @@ impl Database {
         }
 
         let pool = SqlitePoolOptions::new()
-            .max_connections(5)
+            .max_connections(2)
             .acquire_timeout(Duration::from_secs(3))
             .connect(database_url)
             .await?;
 
-        // Enable foreign keys for this connection
-        sqlx::query("PRAGMA foreign_keys = ON")
-            .execute(&pool)
-            .await?;
+        // SQLite performance tuning
+        sqlx::query("PRAGMA journal_mode = WAL").execute(&pool).await?;
+        sqlx::query("PRAGMA synchronous = NORMAL").execute(&pool).await?;
+        sqlx::query("PRAGMA foreign_keys = ON").execute(&pool).await?;
+        sqlx::query("PRAGMA busy_timeout = 5000").execute(&pool).await?;
+        sqlx::query("PRAGMA cache_size = -2000").execute(&pool).await?; // 2MB cache
 
         Ok(Self { pool })
     }
