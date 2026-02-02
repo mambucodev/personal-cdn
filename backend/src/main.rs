@@ -70,7 +70,7 @@ async fn main() -> Result<()> {
         // CDN file serving (public)
         .nest("/cdn", handlers::serve::routes())
         // API routes (protected)
-        .nest("/api", handlers::api_routes())
+        .nest("/api", handlers::api_routes(state.clone()))
         // Middleware
         .layer(TraceLayer::new_for_http())
         .layer(cors)

@@ -1,352 +1,35 @@
-# Personal CDN — API Documentation
+# Personal CDN — API Key File Management Guide
+
+This document explains how to use a project-scoped API key to manage files on a Personal CDN instance. Use this to build scripts that upload, list, rename, or delete files.
 
 ## Base URL
 
 ```
-http://localhost:8080
+https://cdn.mambuco.dev
 ```
 
 ## Authentication
 
-Protected endpoints require a JWT Bearer token in the `Authorization` header:
+All file endpoints accept an API key via the `X-API-Key` header. Each key is scoped to a single project — it can only manage files within that project.
 
 ```
-Authorization: Bearer {access_token}
+X-API-Key: cdn_a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2
 ```
 
-**Token Lifecycle:**
-- Access tokens expire after **15 minutes** (configurable via `JWT_ACCESS_EXPIRY`)
-- Refresh tokens expire after **7 days** (configurable via `JWT_REFRESH_EXPIRY`)
-- Algorithm: HS256
-- On 401 response, use the refresh endpoint to get a new access token
-
----
-
-## Error Response Format
-
-All errors follow this structure:
-
-```json
-{
-  "error": "error_type",
-  "message": "Human-readable description",
-  "details": "Optional additional context"
-}
-```
-
-| Status | Error Types |
-|--------|------------|
-| 400 | `validation_error`, `invalid_endpoint`, `invalid_filename` |
-| 401 | `invalid_credentials`, `invalid_token`, `unauthorized` |
-| 404 | `not_found` |
-| 409 | `conflict` |
-| 413 | `file_too_large` |
-| 500 | `storage_error`, `database_error`, `internal_error` |
-
----
-
-## Public Endpoints
-
-### Health Check
-
-```
-GET /health
-```
-
-**Response `200`:**
-```json
-{
-  "status": "healthy",
-  "version": "0.1.0"
-}
-```
-
----
-
-### Serve File (CDN)
-
-```
-GET /cdn/{endpoint}/{filename}
-```
-
-Publicly serves a file. The `filename` can be the served filename or any alias pointing to it.
-
-| Path Param | Type | Description |
-|-----------|------|-------------|
-| endpoint | string | Project endpoint slug |
-| filename | string | Served filename or alias name |
-
-**Response `200`:** Raw file bytes with appropriate `Content-Type` header.
-
-**Errors:** `404` if project endpoint, filename, or alias not found.
-
----
-
-## Auth Endpoints
-
-### Register
-
-```
-POST /api/auth/register
-```
-
-**Request Body:**
-```json
-{
-  "username": "string (required)",
-  "email": "string (required)",
-  "password": "string (required)"
-}
-```
-
-**Response `200`:**
-```json
-{
-  "user": {
-    "id": "uuid",
-    "username": "string",
-    "email": "string",
-    "created_at": "2024-01-01T00:00:00Z"
-  },
-  "access_token": "eyJhbG...",
-  "refresh_token": "uuid_uuid",
-  "expires_in": 900
-}
-```
-
-**Errors:**
-- `400` — Validation error (missing fields, invalid email)
-- `409` — Username or email already taken
-
----
-
-### Login
-
-```
-POST /api/auth/login
-```
-
-**Request Body:**
-```json
-{
-  "username": "string (required)",
-  "password": "string (required)"
-}
-```
-
-**Response `200`:** Same shape as Register response.
-
-**Errors:**
-- `401` — Invalid credentials
-- `404` — User not found
-
----
-
-### Refresh Token
-
-```
-POST /api/auth/refresh
-```
-
-**Request Body:**
-```json
-{
-  "refresh_token": "string (required)"
-}
-```
-
-**Response `200`:** Same shape as Register response (new tokens issued).
-
-**Errors:**
-- `401` — Invalid or expired refresh token
-
----
-
-### Logout
-
-```
-POST /api/auth/logout
-```
-
-**Request Body:**
-```json
-{
-  "refresh_token": "string (required)"
-}
-```
-
-**Response `200`:**
-```json
-{}
-```
-
-Invalidates the refresh token in the database.
-
----
-
-## User Endpoints
-
-### Get Current User
-
-```
-GET /api/user/me
-Auth: Required
-```
-
-**Response `200`:**
-```json
-{
-  "id": "uuid",
-  "username": "string",
-  "email": "string",
-  "created_at": "2024-01-01T00:00:00Z"
-}
-```
-
----
-
-## Project Endpoints
-
-### List Projects
-
-```
-GET /api/projects
-Auth: Required
-```
-
-Returns all projects owned by the authenticated user.
-
-**Response `200`:**
-```json
-[
-  {
-    "id": "uuid",
-    "user_id": "uuid",
-    "name": "My Blog Assets",
-    "endpoint": "my-blog",
-    "description": "Images for my blog",
-    "created_at": "2024-01-01T00:00:00Z",
-    "updated_at": "2024-01-01T00:00:00Z",
-    "file_count": 42,
-    "total_size": 104857600
-  }
-]
-```
-
----
-
-### Create Project
-
-```
-POST /api/projects
-Auth: Required
-```
-
-**Request Body:**
-```json
-{
-  "name": "string (required)",
-  "endpoint": "string (required)",
-  "description": "string (optional)"
-}
-```
-
-**Endpoint validation:** 2-50 chars, lowercase alphanumeric + hyphens, must start/end with alphanumeric.
-
-**Response `200`:**
-```json
-{
-  "id": "uuid",
-  "user_id": "uuid",
-  "name": "string",
-  "endpoint": "string",
-  "description": "string | null",
-  "created_at": "2024-01-01T00:00:00Z",
-  "updated_at": "2024-01-01T00:00:00Z"
-}
-```
-
-**Errors:**
-- `400` — Invalid endpoint format
-- `409` — Endpoint already exists
-
----
-
-### Get Project
-
-```
-GET /api/projects/{project_id}
-Auth: Required
-```
-
-**Response `200`:**
-```json
-{
-  "id": "uuid",
-  "user_id": "uuid",
-  "name": "string",
-  "endpoint": "string",
-  "description": "string | null",
-  "created_at": "2024-01-01T00:00:00Z",
-  "updated_at": "2024-01-01T00:00:00Z",
-  "file_count": 42,
-  "total_size": 104857600
-}
-```
-
-**Errors:** `404` if not found or not owned by user.
-
----
-
-### Update Project
-
-```
-PUT /api/projects/{project_id}
-Auth: Required
-```
-
-**Request Body (all fields optional):**
-```json
-{
-  "name": "string",
-  "endpoint": "string",
-  "description": "string"
-}
-```
-
-**Response `200`:** Project object (same as Create response).
-
-**Errors:**
-- `400` — Invalid endpoint format
-- `404` — Project not found
-- `409` — New endpoint already taken
-
----
-
-### Delete Project
-
-```
-DELETE /api/projects/{project_id}
-Auth: Required
-```
-
-**Response `200`:**
-```json
-{}
-```
-
-Deletes the project, all its files from disk, and all associated aliases (cascade).
+The key format is `cdn_` followed by 40 hex characters.
 
 ---
 
 ## File Endpoints
 
-### List Files in Project
+### List Files
 
 ```
 GET /api/projects/{project_id}/files
-Auth: Required
+X-API-Key: {your_api_key}
 ```
+
+Returns all files in the project.
 
 **Response `200`:**
 ```json
@@ -354,17 +37,23 @@ Auth: Required
   {
     "id": "uuid",
     "project_id": "uuid",
-    "storage_filename": "a1b2c3d4-...",
+    "storage_filename": "internal-uuid-name",
     "original_filename": "photo.jpg",
     "served_filename": "hero-image.jpg",
     "mime_type": "image/jpeg",
     "size_bytes": 245760,
     "created_at": "2024-01-01T00:00:00Z",
     "updated_at": "2024-01-01T00:00:00Z",
-    "aliases": ["old-photo.jpg", "banner.jpg"],
+    "aliases": ["old-photo.jpg"],
     "url": "/cdn/my-blog/hero-image.jpg"
   }
 ]
+```
+
+**curl example:**
+```bash
+curl -H "X-API-Key: cdn_yourkey" \
+  https://cdn.mambuco.dev/api/projects/PROJECT_ID/files
 ```
 
 ---
@@ -373,15 +62,11 @@ Auth: Required
 
 ```
 POST /api/projects/{project_id}/files
-Auth: Required
+X-API-Key: {your_api_key}
 Content-Type: multipart/form-data
 ```
 
-| Form Field | Type | Description |
-|-----------|------|-------------|
-| files | File (repeatable) | One or more files to upload |
-
-Max file size: **50 MB** per file (configurable via `MAX_UPLOAD_SIZE`).
+Upload one or more files. The form field name must be `files` (repeatable for multiple uploads). Max 50 MB per file.
 
 **Response `200`:**
 ```json
@@ -397,9 +82,27 @@ Max file size: **50 MB** per file (configurable via `MAX_UPLOAD_SIZE`).
 ]
 ```
 
-**Errors:**
-- `404` — Project not found
-- `413` — File exceeds size limit
+If a filename already exists in the project, the server appends a suffix (e.g. `photo-1.jpg`).
+
+**curl examples:**
+
+Upload a single file:
+```bash
+curl -X POST \
+  -H "X-API-Key: cdn_yourkey" \
+  -F "files=@/path/to/image.jpg" \
+  https://cdn.mambuco.dev/api/projects/PROJECT_ID/files
+```
+
+Upload multiple files:
+```bash
+curl -X POST \
+  -H "X-API-Key: cdn_yourkey" \
+  -F "files=@photo1.jpg" \
+  -F "files=@photo2.png" \
+  -F "files=@document.pdf" \
+  https://cdn.mambuco.dev/api/projects/PROJECT_ID/files
+```
 
 ---
 
@@ -407,10 +110,10 @@ Max file size: **50 MB** per file (configurable via `MAX_UPLOAD_SIZE`).
 
 ```
 GET /api/projects/{project_id}/files/{file_id}
-Auth: Required
+X-API-Key: {your_api_key}
 ```
 
-**Response `200`:** Single file object with aliases and URL (same shape as list item).
+**Response `200`:** Same shape as a single item from the list endpoint.
 
 ---
 
@@ -418,28 +121,36 @@ Auth: Required
 
 ```
 PUT /api/projects/{project_id}/files/{file_id}
-Auth: Required
+X-API-Key: {your_api_key}
+Content-Type: application/json
 ```
 
-**Request Body:**
+**Request body:**
 ```json
 {
-  "new_filename": "string (required)",
-  "create_alias": false
+  "new_filename": "new-name.jpg",
+  "create_alias": true
 }
 ```
 
-If `create_alias` is `true`, the old served filename becomes an alias so existing links keep working.
-
-**Filename validation:** Alphanumeric, dots, hyphens, underscores. No `..`, `/`, `\`. Cannot start with `.`. 1-255 chars.
+If `create_alias` is `true`, the old filename becomes an alias so existing URLs keep working.
 
 **Response `200`:**
 ```json
 {
-  "file": { "..." : "..." },
+  "file": { "...": "..." },
   "old_filename": "previous-name.jpg",
   "alias_created": true
 }
+```
+
+**curl example:**
+```bash
+curl -X PUT \
+  -H "X-API-Key: cdn_yourkey" \
+  -H "Content-Type: application/json" \
+  -d '{"new_filename": "banner.jpg", "create_alias": true}' \
+  https://cdn.mambuco.dev/api/projects/PROJECT_ID/files/FILE_ID
 ```
 
 ---
@@ -448,189 +159,166 @@ If `create_alias` is `true`, the old served filename becomes an alias so existin
 
 ```
 DELETE /api/projects/{project_id}/files/{file_id}
-Auth: Required
+X-API-Key: {your_api_key}
 ```
+
+Removes the file from disk and database. All aliases for this file are also deleted.
 
 **Response `200`:**
 ```json
 {}
 ```
 
-Removes file from disk and database. Cascade deletes all aliases.
+**curl example:**
+```bash
+curl -X DELETE \
+  -H "X-API-Key: cdn_yourkey" \
+  https://cdn.mambuco.dev/api/projects/PROJECT_ID/files/FILE_ID
+```
 
 ---
 
-## Alias Endpoints
+## Accessing Uploaded Files (Public)
 
-### List Aliases for File
+Once uploaded, files are publicly accessible at:
 
 ```
-GET /api/files/{file_id}/aliases
-Auth: Required
+https://cdn.mambuco.dev/cdn/{project_endpoint}/{filename}
 ```
 
-**Response `200`:**
+No authentication required. The `project_endpoint` is the slug set when the project was created (e.g. `my-blog`). You can find it in the `url` field of any file response.
+
+---
+
+## Error Responses
+
+All errors return:
 ```json
-[
-  {
-    "id": "uuid",
-    "file_id": "uuid",
-    "project_id": "uuid",
-    "alias_name": "old-name.jpg",
-    "created_at": "2024-01-01T00:00:00Z"
-  }
+{
+  "error": "error_type",
+  "message": "Human-readable description"
+}
+```
+
+| Status | Meaning |
+|--------|---------|
+| 400 | Bad request (validation error, invalid filename) |
+| 401 | Invalid or missing API key |
+| 404 | Project or file not found |
+| 409 | Filename already in use (on rename) |
+| 413 | File exceeds 50 MB limit |
+| 500 | Server error |
+
+---
+
+## Migration Script Guide
+
+To migrate images from another CDN to this one, your script should:
+
+1. **Download** each image from the source CDN to a local temp file
+2. **Upload** it via `POST /api/projects/{project_id}/files` with the `files` form field
+3. **Check** the response for the `served_filename` and `url` to confirm success
+4. Optionally **rename** if you need a specific filename (via `PUT`)
+
+### Python example
+
+```python
+import requests
+import os
+
+API_URL = "https://cdn.mambuco.dev"
+API_KEY = "cdn_yourkey"
+PROJECT_ID = "your-project-uuid"
+
+headers = {"X-API-Key": API_KEY}
+
+def upload_file(file_path: str) -> dict:
+    """Upload a local file to the CDN project."""
+    with open(file_path, "rb") as f:
+        resp = requests.post(
+            f"{API_URL}/api/projects/{PROJECT_ID}/files",
+            headers=headers,
+            files={"files": (os.path.basename(file_path), f)},
+        )
+    resp.raise_for_status()
+    return resp.json()[0]  # first uploaded file
+
+def download_and_upload(source_url: str) -> dict:
+    """Download from source URL and upload to CDN."""
+    filename = source_url.split("/")[-1]
+    
+    # Download
+    resp = requests.get(source_url)
+    resp.raise_for_status()
+    
+    tmp_path = f"/tmp/{filename}"
+    with open(tmp_path, "wb") as f:
+        f.write(resp.content)
+    
+    # Upload
+    result = upload_file(tmp_path)
+    os.remove(tmp_path)
+    
+    print(f"Uploaded: {result['url']}")
+    return result
+
+def list_files() -> list:
+    """List all files in the project."""
+    resp = requests.get(
+        f"{API_URL}/api/projects/{PROJECT_ID}/files",
+        headers=headers,
+    )
+    resp.raise_for_status()
+    return resp.json()
+
+# Example: migrate a list of image URLs
+source_urls = [
+    "https://old-cdn.example.com/images/photo1.jpg",
+    "https://old-cdn.example.com/images/photo2.png",
 ]
+
+for url in source_urls:
+    download_and_upload(url)
 ```
 
----
+### Node.js example
 
-### Create Alias
+```javascript
+const fs = require("fs");
+const path = require("path");
 
-```
-POST /api/files/{file_id}/aliases
-Auth: Required
-```
+const API_URL = "https://cdn.mambuco.dev";
+const API_KEY = "cdn_yourkey";
+const PROJECT_ID = "your-project-uuid";
 
-**Request Body:**
-```json
-{
-  "alias_name": "string (required)"
+async function uploadFile(filePath) {
+  const formData = new FormData();
+  formData.append("files", new Blob([fs.readFileSync(filePath)]), path.basename(filePath));
+
+  const resp = await fetch(`${API_URL}/api/projects/${PROJECT_ID}/files`, {
+    method: "POST",
+    headers: { "X-API-Key": API_KEY },
+    body: formData,
+  });
+
+  if (!resp.ok) throw new Error(`Upload failed: ${resp.status}`);
+  const data = await resp.json();
+  return data[0];
 }
-```
 
-Alias must be unique within the project (cannot collide with other served filenames or aliases).
+async function downloadAndUpload(sourceUrl) {
+  const filename = sourceUrl.split("/").pop();
+  const resp = await fetch(sourceUrl);
+  const buffer = Buffer.from(await resp.arrayBuffer());
 
-**Response `200`:** Single alias object.
+  const tmpPath = `/tmp/${filename}`;
+  fs.writeFileSync(tmpPath, buffer);
 
-**Errors:**
-- `400` — Invalid alias format
-- `409` — Alias name already in use within the project
+  const result = await uploadFile(tmpPath);
+  fs.unlinkSync(tmpPath);
 
----
-
-### Delete Alias
-
-```
-DELETE /api/aliases/{alias_id}
-Auth: Required
-```
-
-**Response `200`:**
-```json
-{}
-```
-
----
-
-## System Endpoints
-
-### Storage Statistics
-
-```
-GET /api/system/storage
-Auth: Required
-```
-
-**Response `200`:**
-```json
-{
-  "total_bytes": 107374182400,
-  "used_bytes": 53687091200,
-  "available_bytes": 53687091200,
-  "usage_percent": 50.0
-}
-```
-
-Reports system-wide disk usage for the storage volume.
-
----
-
-## Data Models Reference
-
-### UserPublic
-```json
-{
-  "id": "uuid",
-  "username": "string",
-  "email": "string",
-  "created_at": "ISO 8601"
-}
-```
-
-### Project
-```json
-{
-  "id": "uuid",
-  "user_id": "uuid",
-  "name": "string",
-  "endpoint": "string",
-  "description": "string | null",
-  "created_at": "ISO 8601",
-  "updated_at": "ISO 8601"
-}
-```
-
-### ProjectWithStats
-Extends Project with:
-```json
-{
-  "file_count": "integer",
-  "total_size": "integer (bytes)"
-}
-```
-
-### File
-```json
-{
-  "id": "uuid",
-  "project_id": "uuid",
-  "storage_filename": "string (UUID on disk)",
-  "original_filename": "string (upload name)",
-  "served_filename": "string (current CDN name)",
-  "mime_type": "string | null",
-  "size_bytes": "integer",
-  "created_at": "ISO 8601",
-  "updated_at": "ISO 8601"
-}
-```
-
-### FileWithAliases
-Extends File with:
-```json
-{
-  "aliases": ["string"],
-  "url": "string"
-}
-```
-
-### Alias
-```json
-{
-  "id": "uuid",
-  "file_id": "uuid",
-  "project_id": "uuid",
-  "alias_name": "string",
-  "created_at": "ISO 8601"
-}
-```
-
-### AuthResponse
-```json
-{
-  "user": "UserPublic",
-  "access_token": "string (JWT)",
-  "refresh_token": "string",
-  "expires_in": "integer (seconds)"
-}
-```
-
-### JWT Claims (Access Token)
-```json
-{
-  "sub": "user_id (uuid)",
-  "exp": "unix timestamp",
-  "iat": "unix timestamp",
-  "token_type": "access"
+  console.log(`Uploaded: ${result.url}`);
+  return result;
 }
 ```
 
@@ -640,8 +328,5 @@ Extends File with:
 
 | Field | Rules |
 |-------|-------|
-| **Endpoint** | 2-50 chars, lowercase `a-z 0-9 -`, must start/end with alphanumeric |
 | **Filename** | 1-255 chars, `a-zA-Z 0-9 . - _`, no `..` `/` `\`, cannot start with `.` |
-| **Alias name** | Same rules as filename validation |
-| **Password** | Minimum 8 characters (frontend enforced) |
-| **Email** | Standard email format (frontend enforced) |
+| **Max file size** | 50 MB per file (configurable on server) |

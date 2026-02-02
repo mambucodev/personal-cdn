@@ -13,7 +13,7 @@ use axum::{middleware, Router};
 use crate::AppState;
 use crate::middleware::auth::require_auth;
 
-pub fn api_routes() -> Router<AppState> {
+pub fn api_routes(state: AppState) -> Router<AppState> {
     let protected = Router::new()
         .nest("/user", users::routes())
         .nest("/projects", projects::routes())
@@ -21,7 +21,7 @@ pub fn api_routes() -> Router<AppState> {
         .nest("/files", files::file_routes())
         .nest("/aliases", aliases::routes())
         .nest("/system", system::routes())
-        .route_layer(middleware::from_fn(require_auth));
+        .route_layer(middleware::from_fn_with_state(state, require_auth));
 
     Router::new()
         .nest("/auth", auth::routes())

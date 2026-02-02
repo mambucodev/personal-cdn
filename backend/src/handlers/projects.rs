@@ -9,6 +9,7 @@ use chrono::Utc;
 use crate::{
     AppState,
     error::{AppError, AppResult},
+    middleware::auth::OptionalApiKeyScope,
     models::{
         Alias, CreateProjectRequest, File, FileWithAliases, Project, ProjectWithStats,
         RenameFileRequest, RenameFileResponse, UpdateProjectRequest, UploadedFile,
@@ -236,9 +237,10 @@ async fn delete_project(
 async fn list_files(
     State(state): State<AppState>,
     Extension(user_id): Extension<String>,
+    OptionalApiKeyScope(scope): OptionalApiKeyScope,
     Path(project_id): Path<String>,
 ) -> AppResult<Json<Vec<FileWithAliases>>> {
-    let project = fetch_user_project(&state, &user_id, &project_id).await?;
+    let project = fetch_project_for_files(&state, &user_id, &project_id, scope.as_ref()).await?;
 
     let files = sqlx::query_as::<_, File>(
         "SELECT * FROM files WHERE project_id = ? ORDER BY created_at DESC"
@@ -271,10 +273,11 @@ async fn list_files(
 async fn upload_files(
     State(state): State<AppState>,
     Extension(user_id): Extension<String>,
+    OptionalApiKeyScope(scope): OptionalApiKeyScope,
     Path(project_id): Path<String>,
     mut multipart: Multipart,
 ) -> AppResult<Json<Vec<UploadedFile>>> {
-    let project = fetch_user_project(&state, &user_id, &project_id).await?;
+    let project = fetch_project_for_files(&state, &user_id, &project_id, scope.as_ref()).await?;
     let mut uploaded = Vec::new();
 
     while let Some(field) = multipart.next_field().await
@@ -365,9 +368,10 @@ async fn upload_files(
 async fn get_file(
     State(state): State<AppState>,
     Extension(user_id): Extension<String>,
+    OptionalApiKeyScope(scope): OptionalApiKeyScope,
     Path((project_id, file_id)): Path<(String, String)>,
 ) -> AppResult<Json<FileWithAliases>> {
-    let project = fetch_user_project(&state, &user_id, &project_id).await?;
+    let project = fetch_project_for_files(&state, &user_id, &project_id, scope.as_ref()).await?;
 
     let file = sqlx::query_as::<_, File>(
         "SELECT * FROM files WHERE id = ? AND project_id = ?"
@@ -398,10 +402,11 @@ async fn get_file(
 async fn rename_file(
     State(state): State<AppState>,
     Extension(user_id): Extension<String>,
+    OptionalApiKeyScope(scope): OptionalApiKeyScope,
     Path((project_id, file_id)): Path<(String, String)>,
     Json(body): Json<RenameFileRequest>,
 ) -> AppResult<Json<RenameFileResponse>> {
-    let project = fetch_user_project(&state, &user_id, &project_id).await?;
+    let project = fetch_project_for_files(&state, &user_id, &project_id, scope.as_ref()).await?;
 
     if !storage::validate_filename(&body.new_filename) {
         return Err(AppError::InvalidFilename);
@@ -481,9 +486,10 @@ async fn rename_file(
 async fn delete_file(
     State(state): State<AppState>,
     Extension(user_id): Extension<String>,
+    OptionalApiKeyScope(scope): OptionalApiKeyScope,
     Path((project_id, file_id)): Path<(String, String)>,
 ) -> AppResult<Json<serde_json::Value>> {
-    let project = fetch_user_project(&state, &user_id, &project_id).await?;
+    let project = fetch_project_for_files(&state, &user_id, &project_id, scope.as_ref()).await?;
 
     let file = sqlx::query_as::<_, File>(
         "SELECT * FROM files WHERE id = ? AND project_id = ?"
@@ -519,6 +525,22 @@ async fn fetch_user_project(state: &AppState, user_id: &str, project_id: &str) -
     .fetch_optional(state.db.pool())
     .await?
     .ok_or(AppError::NotFound("Project".into()))
+}
+
+/// Fetch a project for file operations, enforcing API key scope when present
+async fn fetch_project_for_files(
+    state: &AppState,
+    user_id: &str,
+    project_id: &str,
+    scope: Option<&crate::middleware::auth::ApiKeyScope>,
+) -> AppResult<Project> {
+    // If authenticated via API key, ensure the requested project matches the key's scope
+    if let Some(s) = scope {
+        if s.project_id != project_id {
+            return Err(AppError::Unauthorized);
+        }
+    }
+    fetch_user_project(state, user_id, project_id).await
 }
 
 /// Sanitize a filename to be safe for serving
