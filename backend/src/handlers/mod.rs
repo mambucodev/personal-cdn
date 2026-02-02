@@ -1,0 +1,27 @@
+pub mod health;
+pub mod serve;
+pub mod auth;
+pub mod users;
+pub mod projects;
+pub mod files;
+pub mod aliases;
+pub mod system;
+
+use axum::{middleware, Router};
+
+use crate::AppState;
+use crate::middleware::auth::require_auth;
+
+pub fn api_routes() -> Router<AppState> {
+    let protected = Router::new()
+        .nest("/user", users::routes())
+        .nest("/projects", projects::routes())
+        .nest("/files", files::file_routes())
+        .nest("/aliases", aliases::routes())
+        .nest("/system", system::routes())
+        .route_layer(middleware::from_fn(require_auth));
+
+    Router::new()
+        .nest("/auth", auth::routes())
+        .merge(protected)
+}

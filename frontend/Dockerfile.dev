@@ -1,0 +1,16 @@
+# Development Dockerfile with hot reloading
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci
+
+# Source will be mounted as volume
+# Expose Vite dev server port
+EXPOSE 3000
+
+CMD ["npm", "run", "dev", "--", "--host"]

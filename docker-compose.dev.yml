@@ -1,0 +1,56 @@
+# Development Docker Compose
+# Usage: docker compose -f docker-compose.dev.yml up
+#
+# This mounts source code for hot reloading.
+# For backend hot reload, you may prefer running `cargo watch` locally.
+
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: cdn-backend-dev
+    ports:
+      - "8080:8080"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8080
+      - DATABASE_URL=sqlite:/data/cdn.db?mode=rwc
+      - STORAGE_PATH=/storage/files
+      - JWT_SECRET=dev-secret-not-for-production
+      - JWT_ACCESS_EXPIRY=15m
+      - JWT_REFRESH_EXPIRY=7d
+      - CORS_ORIGIN=http://localhost:3000
+      - MAX_UPLOAD_SIZE=52428800
+      - RUST_LOG=debug
+    volumes:
+      - ./backend/src:/app/src:ro
+      - ./backend/migrations:/app/migrations:ro
+      - dev_db_data:/data
+      - dev_file_storage:/storage/files
+      - cargo_cache:/usr/local/cargo/registry
+      - target_cache:/app/target
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: cdn-frontend-dev
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8080
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+      - ./frontend/index.html:/app/index.html:ro
+    depends_on:
+      - backend
+
+volumes:
+  dev_db_data:
+  dev_file_storage:
+  cargo_cache:
+  target_cache:

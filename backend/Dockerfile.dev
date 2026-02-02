@@ -1,0 +1,18 @@
+# Development Dockerfile with cargo-watch for hot reloading
+FROM rust:1.75-bookworm
+
+WORKDIR /app
+
+# Install development tools
+RUN cargo install cargo-watch sqlx-cli --no-default-features --features sqlite
+
+# Copy manifests first for dependency caching
+COPY Cargo.toml Cargo.lock* ./
+
+# Create dummy main.rs to cache dependencies
+RUN mkdir src && echo "fn main() {}" > src/main.rs
+RUN cargo build && rm -rf src
+
+# Source will be mounted as volume
+# CMD uses cargo-watch for hot reloading
+CMD ["cargo", "watch", "-x", "run"]
