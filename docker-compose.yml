@@ -30,7 +30,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - VITE_API_URL=${API_URL:-http://localhost:8080}
+        - VITE_API_URL=${API_URL:-}
     depends_on:
       backend:
         condition: service_healthy

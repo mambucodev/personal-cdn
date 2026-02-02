@@ -24,29 +24,24 @@ FROM nginx:alpine
 
 RUN apk add --no-cache curl
 
-# Copy built assets
-COPY --from=builder /app/dist /usr/share/nginx/html/dashboard
+# Copy built assets (served from / because Coolify's Traefik strips the /dashboard prefix)
+COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Create nginx config for SPA at /dashboard
+# Create nginx config for SPA
 RUN echo 'server { \
     listen 80; \
     root /usr/share/nginx/html; \
+    index index.html; \
     \
     gzip on; \
     gzip_types text/plain text/css application/json application/javascript text/xml application/xml text/javascript image/svg+xml; \
     gzip_min_length 256; \
     \
-    location /dashboard/ { \
-        alias /usr/share/nginx/html/dashboard/; \
-        try_files $uri $uri/ /dashboard/index.html; \
+    location / { \
+        try_files $uri $uri/ /index.html; \
     } \
     \
-    location /dashboard { \
-        return 301 /dashboard/; \
-    } \
-    \
-    location /dashboard/assets/ { \
-        alias /usr/share/nginx/html/dashboard/assets/; \
+    location /assets/ { \
         expires 1y; \
         add_header Cache-Control "public, immutable"; \
     } \
