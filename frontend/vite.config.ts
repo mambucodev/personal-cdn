@@ -20,6 +20,14 @@ export default defineConfig({
       },
     },
   },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        api: 'modern-compiler',
+        additionalData: `@use "/src/styles/_variables" as *;\n`,
+      },
+    },
+  },
   build: {
     outDir: 'dist',
     sourcemap: true,

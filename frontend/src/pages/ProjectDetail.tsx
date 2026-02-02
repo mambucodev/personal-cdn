@@ -3,11 +3,12 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft, Upload, FileImage, Loader2, Trash2, Copy, Check,
-  Pencil, X, Link2, Settings, MoreVertical,
+  Pencil, X, Link2, Settings, MoreVertical, Key, Plus, AlertTriangle,
 } from 'lucide-react'
 
 import api from '../api/client'
-import type { ProjectWithStats, FileWithAliases, Alias } from '../types'
+import type { ProjectWithStats, FileWithAliases, Alias, ApiKey, ApiKeyWithSecret } from '../types'
+import styles from './ProjectDetail.module.scss'
 
 const formatBytes = (bytes: number) => {
   if (bytes === 0) return '0 B'
@@ -82,38 +83,36 @@ export function ProjectDetail() {
 
   if (loadingProject || loadingFiles) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      <div className={styles.loading}>
+        <Loader2 className={`${styles.loadingIcon} animate-spin`} />
       </div>
     )
   }
 
   if (!project) {
     return (
-      <div className="text-center py-12">
-        <p className="text-gray-500">Project not found</p>
-        <Link to="/projects" className="text-primary-600 hover:underline mt-2 inline-block">
-          Back to projects
-        </Link>
+      <div className={styles.notFound}>
+        <p className={styles.notFoundText}>Project not found</p>
+        <Link to="/projects" className={styles.backLink}>Back to projects</Link>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className={styles.page}>
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/projects" className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <ArrowLeft className="w-5 h-5" />
+      <div className={styles.header}>
+        <div className={styles.headerLeft}>
+          <Link to="/projects" className={styles.backBtn}>
+            <ArrowLeft className={styles.backIcon} />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{project.name}</h1>
-            <p className="text-gray-500">/cdn/{project.endpoint}/</p>
+            <h1 className={styles.projectTitle}>{project.name}</h1>
+            <p className={styles.projectEndpoint}>/cdn/{project.endpoint}/</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500">
+        <div className={styles.headerRight}>
+          <span className={styles.headerMeta}>
             {project.file_count} file{project.file_count !== 1 ? 's' : ''} &middot; {formatBytes(project.total_size)}
           </span>
           <button
@@ -122,10 +121,10 @@ export function ProjectDetail() {
                 deleteMutation.mutate()
               }
             }}
-            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+            className={styles.deleteBtn}
             title="Delete project"
           >
-            <Trash2 className="w-5 h-5" />
+            <Trash2 className={styles.deleteIcon} />
           </button>
         </div>
       </div>
@@ -136,43 +135,41 @@ export function ProjectDetail() {
         onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`bg-white rounded-lg border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
-          dragOver ? 'border-primary-400 bg-primary-50' : 'border-gray-300 hover:border-primary-400'
-        }`}
+        className={`${styles.uploadArea} ${dragOver ? styles.dragOver : ''}`}
       >
         <input
           ref={fileInputRef}
           type="file"
           multiple
-          className="hidden"
+          className={styles.uploadHidden}
           onChange={handleFileSelect}
         />
         {uploading ? (
           <>
-            <Loader2 className="w-12 h-12 text-primary-500 mx-auto mb-4 animate-spin" />
-            <p className="text-gray-600">Uploading files...</p>
+            <Loader2 className={`${styles.uploadSpinner} animate-spin`} />
+            <p className={styles.uploadText}>Uploading files...</p>
           </>
         ) : (
           <>
-            <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600 mb-2">Drop files here or click to upload</p>
-            <p className="text-sm text-gray-400">Max 50 MB per file</p>
+            <Upload className={styles.uploadIcon} />
+            <p className={styles.uploadText}>Drop files here or click to upload</p>
+            <p className={styles.uploadHint}>Max 50 MB per file</p>
           </>
         )}
       </div>
 
       {/* Files List */}
       <div>
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Files</h2>
+        <h2 className={styles.sectionTitle}>Files</h2>
 
         {!files || files.length === 0 ? (
-          <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
-            <FileImage className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No files yet</h3>
-            <p className="text-gray-500">Upload files to get started</p>
+          <div className={styles.emptyFiles}>
+            <FileImage className={styles.emptyIcon} />
+            <h3 className={styles.emptyTitle}>No files yet</h3>
+            <p className={styles.emptyText}>Upload files to get started</p>
           </div>
         ) : (
-          <div className="bg-white rounded-lg border border-gray-200 divide-y divide-gray-200">
+          <div className={styles.fileList}>
             {files.map((file) => (
               <FileRow
                 key={file.id}
@@ -184,6 +181,187 @@ export function ProjectDetail() {
           </div>
         )}
       </div>
+
+      {/* API Keys */}
+      <ApiKeysSection projectId={projectId!} />
+    </div>
+  )
+}
+
+function ApiKeysSection({ projectId }: { projectId: string }) {
+  const queryClient = useQueryClient()
+  const [showCreate, setShowCreate] = useState(false)
+  const [newKeyName, setNewKeyName] = useState('')
+  const [revealedKey, setRevealedKey] = useState<ApiKeyWithSecret | null>(null)
+  const [copiedKey, setCopiedKey] = useState(false)
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+
+  const { data: keys } = useQuery<ApiKey[]>({
+    queryKey: ['apiKeys', projectId],
+    queryFn: async () => (await api.get(`/api/projects/${projectId}/keys`)).data,
+  })
+
+  const createMutation = useMutation({
+    mutationFn: async (name: string) =>
+      (await api.post(`/api/projects/${projectId}/keys`, { name })).data as ApiKeyWithSecret,
+    onSuccess: (data) => {
+      setRevealedKey(data)
+      setNewKeyName('')
+      setShowCreate(false)
+      queryClient.invalidateQueries({ queryKey: ['apiKeys', projectId] })
+    },
+  })
+
+  const renameMutation = useMutation({
+    mutationFn: async ({ keyId, name }: { keyId: string; name: string }) =>
+      (await api.put(`/api/projects/${projectId}/keys/${keyId}`, { name })).data,
+    onSuccess: () => {
+      setRenamingId(null)
+      queryClient.invalidateQueries({ queryKey: ['apiKeys', projectId] })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: async (keyId: string) => {
+      await api.delete(`/api/projects/${projectId}/keys/${keyId}`)
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['apiKeys', projectId] })
+    },
+  })
+
+  const copyKey = (key: string) => {
+    navigator.clipboard.writeText(key)
+    setCopiedKey(true)
+    setTimeout(() => setCopiedKey(false), 2000)
+  }
+
+  return (
+    <div>
+      <div className={styles.apiKeysHeader}>
+        <h2 className={styles.sectionTitle}>API Keys</h2>
+        <button onClick={() => setShowCreate(true)} className={styles.apiKeysCreateBtn}>
+          <Plus className={styles.smallIcon} />
+          Create Key
+        </button>
+      </div>
+
+      {/* Revealed key banner */}
+      {revealedKey && (
+        <div className={styles.keyReveal}>
+          <div className={styles.keyRevealHeader}>
+            <AlertTriangle className={styles.smallIcon} />
+            <span>Copy your API key now. It won't be shown again.</span>
+          </div>
+          <div className={styles.keyRevealValue}>
+            <code className={styles.keyCode}>{revealedKey.key}</code>
+            <button onClick={() => copyKey(revealedKey.key)} className={styles.actionBtn}>
+              {copiedKey ? <Check className={`${styles.actionIcon} ${styles.successIcon}`} /> : <Copy className={styles.actionIcon} />}
+            </button>
+          </div>
+          <button onClick={() => setRevealedKey(null)} className={styles.keyRevealDismiss}>
+            I've copied it
+          </button>
+        </div>
+      )}
+
+      {/* Create form */}
+      {showCreate && (
+        <div className={styles.keyCreateForm}>
+          <input
+            type="text"
+            value={newKeyName}
+            onChange={(e) => setNewKeyName(e.target.value)}
+            placeholder="Key name (e.g. CI/CD, Mobile App)"
+            className={styles.aliasInput}
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && newKeyName.trim()) createMutation.mutate(newKeyName.trim())
+              if (e.key === 'Escape') setShowCreate(false)
+            }}
+          />
+          <button
+            onClick={() => { if (newKeyName.trim()) createMutation.mutate(newKeyName.trim()) }}
+            disabled={!newKeyName.trim() || createMutation.isPending}
+            className={styles.aliasAddBtn}
+          >
+            {createMutation.isPending ? <Loader2 className={`${styles.smallIcon} animate-spin`} /> : 'Create'}
+          </button>
+          <button onClick={() => setShowCreate(false)} className={styles.cancelBtn}>
+            <X className={styles.smallIcon} />
+          </button>
+        </div>
+      )}
+
+      {/* Keys list */}
+      {keys && keys.length > 0 ? (
+        <div className={styles.fileList}>
+          {keys.map((k) => (
+            <div key={k.id} className={styles.fileRow}>
+              <div className={styles.fileMain}>
+                <div className={styles.fileInfo}>
+                  <Key className={styles.fileIcon} />
+                  <div className={styles.fileDetails}>
+                    {renamingId === k.id ? (
+                      <div className={styles.renameRow}>
+                        <input
+                          type="text"
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          className={styles.renameInput}
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && renameValue.trim()) renameMutation.mutate({ keyId: k.id, name: renameValue.trim() })
+                            if (e.key === 'Escape') setRenamingId(null)
+                          }}
+                        />
+                        <button onClick={() => { if (renameValue.trim()) renameMutation.mutate({ keyId: k.id, name: renameValue.trim() }) }} className={styles.confirmBtn}>
+                          <Check className={styles.smallIcon} />
+                        </button>
+                        <button onClick={() => setRenamingId(null)} className={styles.cancelBtn}>
+                          <X className={styles.smallIcon} />
+                        </button>
+                      </div>
+                    ) : (
+                      <p className={styles.fileName}>{k.name}</p>
+                    )}
+                    <div className={styles.fileMeta}>
+                      <span>{k.key_prefix}...</span>
+                      <span>&middot;</span>
+                      <span>{new Date(k.created_at).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className={styles.fileActions}>
+                  <button
+                    onClick={() => { setRenamingId(k.id); setRenameValue(k.name) }}
+                    className={styles.actionBtn}
+                    title="Rename"
+                  >
+                    <Pencil className={styles.actionIcon} />
+                  </button>
+                  <button
+                    onClick={() => { if (confirm(`Delete API key "${k.name}"?`)) deleteMutation.mutate(k.id) }}
+                    className={styles.actionBtn}
+                    title="Delete"
+                  >
+                    <Trash2 className={styles.actionIcon} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        !showCreate && (
+          <div className={styles.emptyFiles}>
+            <Key className={styles.emptyIcon} />
+            <h3 className={styles.emptyTitle}>No API keys</h3>
+            <p className={styles.emptyText}>Create an API key to access this project programmatically</p>
+          </div>
+        )
+      )}
     </div>
   )
 }
@@ -255,44 +433,44 @@ function FileRow({ file, projectId, endpoint }: { file: FileWithAliases; project
   }
 
   return (
-    <div className="p-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <FileImage className="w-8 h-8 text-gray-400 shrink-0" />
-          <div className="min-w-0">
+    <div className={styles.fileRow}>
+      <div className={styles.fileMain}>
+        <div className={styles.fileInfo}>
+          <FileImage className={styles.fileIcon} />
+          <div className={styles.fileDetails}>
             {renaming ? (
-              <div className="flex items-center gap-2">
+              <div className={styles.renameRow}>
                 <input
                   type="text"
                   value={newFilename}
                   onChange={(e) => setNewFilename(e.target.value)}
-                  className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
+                  className={styles.renameInput}
                   autoFocus
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') renameMutation.mutate()
                     if (e.key === 'Escape') setRenaming(false)
                   }}
                 />
-                <label className="flex items-center gap-1 text-xs text-gray-500">
+                <label className={styles.keepAliasLabel}>
                   <input
                     type="checkbox"
                     checked={createAlias}
                     onChange={(e) => setCreateAlias(e.target.checked)}
-                    className="rounded"
+                    className={styles.keepAliasCheckbox}
                   />
                   Keep old URL
                 </label>
-                <button onClick={() => renameMutation.mutate()} className="p-1 text-green-600 hover:bg-green-50 rounded">
-                  <Check className="w-4 h-4" />
+                <button onClick={() => renameMutation.mutate()} className={styles.confirmBtn}>
+                  <Check className={styles.smallIcon} />
                 </button>
-                <button onClick={() => setRenaming(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded">
-                  <X className="w-4 h-4" />
+                <button onClick={() => setRenaming(false)} className={styles.cancelBtn}>
+                  <X className={styles.smallIcon} />
                 </button>
               </div>
             ) : (
-              <p className="font-medium text-gray-900 truncate">{file.served_filename}</p>
+              <p className={styles.fileName}>{file.served_filename}</p>
             )}
-            <div className="flex items-center gap-2 text-xs text-gray-500">
+            <div className={styles.fileMeta}>
               <span>{formatBytes(file.size_bytes)}</span>
               {file.mime_type && <><span>&middot;</span><span>{file.mime_type}</span></>}
               {file.aliases.length > 0 && (
@@ -302,48 +480,48 @@ function FileRow({ file, projectId, endpoint }: { file: FileWithAliases; project
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
-          <button onClick={copyUrl} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg" title="Copy CDN URL">
-            {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+        <div className={styles.fileActions}>
+          <button onClick={copyUrl} className={styles.actionBtn} title="Copy CDN URL">
+            {copied ? <Check className={`${styles.actionIcon} ${styles.successIcon}`} /> : <Copy className={styles.actionIcon} />}
           </button>
-          <div className="relative">
-            <button onClick={() => setShowMenu(!showMenu)} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg">
-              <MoreVertical className="w-4 h-4" />
+          <div className={styles.menuWrapper}>
+            <button onClick={() => setShowMenu(!showMenu)} className={styles.actionBtn}>
+              <MoreVertical className={styles.actionIcon} />
             </button>
             {showMenu && (
               <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
-                <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20 w-40">
+                <div className={styles.menuBackdrop} onClick={() => setShowMenu(false)} />
+                <div className={styles.menu}>
                   <button
                     onClick={() => { setRenaming(true); setShowMenu(false) }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    className={styles.menuItem}
                   >
-                    <Pencil className="w-4 h-4" /> Rename
+                    <Pencil className={styles.menuIcon} /> Rename
                   </button>
                   <button
                     onClick={() => { setShowAliases(!showAliases); setShowMenu(false) }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    className={styles.menuItem}
                   >
-                    <Link2 className="w-4 h-4" /> Aliases
+                    <Link2 className={styles.menuIcon} /> Aliases
                   </button>
                   <a
                     href={cdnUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                    className={styles.menuItem}
                     onClick={() => setShowMenu(false)}
                   >
-                    <Settings className="w-4 h-4" /> Open file
+                    <Settings className={styles.menuIcon} /> Open file
                   </a>
-                  <hr className="my-1" />
+                  <hr className={styles.menuDivider} />
                   <button
                     onClick={() => {
                       if (confirm('Delete this file?')) deleteMutation.mutate()
                       setShowMenu(false)
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                    className={styles.menuItemDanger}
                   >
-                    <Trash2 className="w-4 h-4" /> Delete
+                    <Trash2 className={styles.menuIcon} /> Delete
                   </button>
                 </div>
               </>
@@ -354,34 +532,34 @@ function FileRow({ file, projectId, endpoint }: { file: FileWithAliases; project
 
       {/* Aliases panel */}
       {showAliases && (
-        <div className="mt-3 ml-11 p-3 bg-gray-50 rounded-lg">
-          <p className="text-xs font-medium text-gray-500 mb-2">Aliases (alternative URLs)</p>
+        <div className={styles.aliasPanel}>
+          <p className={styles.aliasTitle}>Aliases (alternative URLs)</p>
 
           {aliases && aliases.length > 0 ? (
-            <div className="space-y-1 mb-2">
+            <div className={styles.aliasList}>
               {aliases.map((alias) => (
-                <div key={alias.id} className="flex items-center justify-between text-sm">
-                  <span className="text-gray-700">/cdn/{endpoint}/{alias.alias_name}</span>
+                <div key={alias.id} className={styles.aliasRow}>
+                  <span className={styles.aliasName}>/cdn/{endpoint}/{alias.alias_name}</span>
                   <button
                     onClick={() => deleteAliasMutation.mutate(alias.id)}
-                    className="p-1 text-gray-400 hover:text-red-500"
+                    className={styles.aliasDeleteBtn}
                   >
-                    <X className="w-3 h-3" />
+                    <X className={styles.aliasDeleteIcon} />
                   </button>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-gray-400 mb-2">No aliases yet</p>
+            <p className={styles.aliasEmpty}>No aliases yet</p>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className={styles.aliasAdd}>
             <input
               type="text"
               value={newAlias}
               onChange={(e) => setNewAlias(e.target.value)}
               placeholder="alias-name.jpg"
-              className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-primary-500"
+              className={styles.aliasInput}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && newAlias.trim()) addAliasMutation.mutate()
               }}
@@ -389,7 +567,7 @@ function FileRow({ file, projectId, endpoint }: { file: FileWithAliases; project
             <button
               onClick={() => { if (newAlias.trim()) addAliasMutation.mutate() }}
               disabled={!newAlias.trim() || addAliasMutation.isPending}
-              className="px-2 py-1 bg-primary-600 text-white text-sm rounded hover:bg-primary-700 disabled:opacity-50"
+              className={styles.aliasAddBtn}
             >
               Add
             </button>

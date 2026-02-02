@@ -1,0 +1,349 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-6;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.heading {
+  font-size: $text-2xl;
+  font-weight: $font-bold;
+  color: var(--text-primary);
+}
+
+// Loading
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 16rem;
+}
+
+.loadingIcon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--primary);
+}
+
+// Buttons
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+  padding: $spacing-2 $spacing-4;
+  background: var(--primary);
+  color: var(--text-inverse);
+  border: none;
+  border-radius: $radius-lg;
+  cursor: pointer;
+  transition: background-color $transition-fast;
+
+  &:hover {
+    background: var(--primary-hover);
+  }
+}
+
+.btnIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+// Empty state
+.emptyState {
+  background: var(--bg-primary);
+  border-radius: $radius-lg;
+  border: 1px solid var(--border);
+  padding: $spacing-12;
+  text-align: center;
+}
+
+.emptyIcon {
+  width: 3rem;
+  height: 3rem;
+  color: var(--text-tertiary);
+  margin: 0 auto $spacing-4;
+}
+
+.emptyTitle {
+  font-size: $text-lg;
+  font-weight: $font-medium;
+  color: var(--text-primary);
+  margin-bottom: $spacing-2;
+}
+
+.emptyText {
+  color: var(--text-secondary);
+  margin-bottom: $spacing-4;
+}
+
+// Project grid
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $spacing-6;
+
+  @include md {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @include lg {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.projectCard {
+  display: block;
+  background: var(--bg-primary);
+  border-radius: $radius-lg;
+  border: 1px solid var(--border);
+  padding: $spacing-6;
+  text-decoration: none;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
+
+  &:hover {
+    border-color: var(--primary);
+    box-shadow: $shadow-md;
+  }
+}
+
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: $spacing-4;
+}
+
+.cardIconWrapper {
+  padding: $spacing-2;
+  background: var(--primary-light);
+  border-radius: $radius-lg;
+}
+
+.cardIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--primary);
+}
+
+.externalIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--text-tertiary);
+}
+
+.cardName {
+  font-weight: $font-semibold;
+  color: var(--text-primary);
+  margin-bottom: $spacing-1;
+}
+
+.cardEndpoint {
+  font-size: $text-sm;
+  color: var(--text-secondary);
+  margin-bottom: $spacing-1;
+}
+
+.cardDescription {
+  font-size: $text-sm;
+  color: var(--text-tertiary);
+  margin-bottom: $spacing-4;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: $text-sm;
+  margin-top: $spacing-4;
+  padding-top: $spacing-4;
+  border-top: 1px solid var(--border-light);
+  color: var(--text-secondary);
+}
+
+// Modal
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal {
+  background: var(--bg-primary);
+  border-radius: $radius-lg;
+  padding: $spacing-6;
+  max-width: 28rem;
+  width: 100%;
+  margin: 0 $spacing-4;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-4;
+}
+
+.modalTitle {
+  font-size: $text-xl;
+  font-weight: $font-semibold;
+  color: var(--text-primary);
+}
+
+.closeBtn {
+  padding: $spacing-1;
+  background: none;
+  border: none;
+  border-radius: $radius;
+  cursor: pointer;
+  color: var(--text-secondary);
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.closeIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-4;
+}
+
+.formError {
+  background: var(--danger-light);
+  color: var(--danger-text);
+  padding: $spacing-3;
+  border-radius: $radius-lg;
+  font-size: $text-sm;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-size: $text-sm;
+  font-weight: $font-medium;
+  color: var(--text-secondary);
+}
+
+.input {
+  margin-top: $spacing-1;
+  display: block;
+  width: 100%;
+  padding: $spacing-2 $spacing-3;
+  border: 1px solid var(--border);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-light);
+  }
+}
+
+.endpointField {
+  margin-top: $spacing-1;
+  display: flex;
+  align-items: center;
+}
+
+.endpointPrefix,
+.endpointSuffix {
+  font-size: $text-sm;
+  color: var(--text-secondary);
+}
+
+.endpointPrefix {
+  margin-right: $spacing-1;
+}
+
+.endpointSuffix {
+  margin-left: $spacing-1;
+}
+
+.endpointInput {
+  flex: 1;
+  padding: $spacing-2 $spacing-3;
+  border: 1px solid var(--border);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+
+  &:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-light);
+  }
+}
+
+.fieldError {
+  margin-top: $spacing-1;
+  font-size: $text-sm;
+  color: var(--danger);
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: $spacing-3;
+  padding-top: $spacing-2;
+}
+
+.cancelBtn {
+  padding: $spacing-2 $spacing-4;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border: none;
+  border-radius: $radius-lg;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+  padding: $spacing-2 $spacing-4;
+  background: var(--primary);
+  color: var(--text-inverse);
+  border: none;
+  border-radius: $radius-lg;
+  cursor: pointer;
+  transition: background-color $transition-fast;
+
+  &:hover {
+    background: var(--primary-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.submitIcon {
+  width: 1rem;
+  height: 1rem;
+}

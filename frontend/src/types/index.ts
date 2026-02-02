@@ -100,6 +100,23 @@ export interface StorageStats {
   usage_percent: number
 }
 
+// API key types
+export interface ApiKey {
+  id: string
+  project_id: string
+  name: string
+  key_prefix: string
+  created_at: string
+}
+
+export interface ApiKeyWithSecret extends ApiKey {
+  key: string
+}
+
+export interface CreateApiKeyRequest {
+  name: string
+}
+
 // API error response
 export interface ApiError {
   error: string

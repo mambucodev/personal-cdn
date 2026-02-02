@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 import api from '../api/client'
 import type { ProjectWithStats, StorageStats } from '../types'
+import styles from './Dashboard.module.scss'
 
 const formatBytes = (bytes: number) => {
   if (bytes === 0) return '0 B'
@@ -31,63 +32,63 @@ export function Dashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600" />
+      <div className={styles.loading}>
+        <Loader2 className={`${styles.loadingIcon} animate-spin`} />
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+    <div className={styles.page}>
+      <h1 className={styles.heading}>Dashboard</h1>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className={styles.statsGrid}>
         {/* Projects Card */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-primary-100 rounded-lg">
-              <FolderOpen className="w-6 h-6 text-primary-600" />
+        <div className={styles.statCard}>
+          <div className={styles.statContent}>
+            <div className={`${styles.statIconWrapper} ${styles.primary}`}>
+              <FolderOpen className={`${styles.statIcon} ${styles.primary}`} />
             </div>
             <div>
-              <p className="text-sm text-gray-500">Total Projects</p>
-              <p className="text-2xl font-bold text-gray-900">{totalProjects}</p>
+              <p className={styles.statLabel}>Total Projects</p>
+              <p className={styles.statValue}>{totalProjects}</p>
             </div>
           </div>
         </div>
 
         {/* Files Card */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-green-100 rounded-lg">
-              <FileImage className="w-6 h-6 text-green-600" />
+        <div className={styles.statCard}>
+          <div className={styles.statContent}>
+            <div className={`${styles.statIconWrapper} ${styles.success}`}>
+              <FileImage className={`${styles.statIcon} ${styles.success}`} />
             </div>
             <div>
-              <p className="text-sm text-gray-500">Total Files</p>
-              <p className="text-2xl font-bold text-gray-900">{totalFiles}</p>
+              <p className={styles.statLabel}>Total Files</p>
+              <p className={styles.statValue}>{totalFiles}</p>
             </div>
           </div>
         </div>
 
         {/* Storage Card */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-purple-100 rounded-lg">
-              <HardDrive className="w-6 h-6 text-purple-600" />
+        <div className={styles.statCard}>
+          <div className={styles.statContent}>
+            <div className={`${styles.statIconWrapper} ${styles.purple}`}>
+              <HardDrive className={`${styles.statIcon} ${styles.purple}`} />
             </div>
-            <div className="flex-1">
-              <p className="text-sm text-gray-500">Storage Used</p>
-              <p className="text-2xl font-bold text-gray-900">
+            <div className={styles.statInfo}>
+              <p className={styles.statLabel}>Storage Used</p>
+              <p className={styles.statValue}>
                 {formatBytes(storage?.used_bytes ?? 0)}
               </p>
-              <div className="mt-2">
-                <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div className={styles.storageBar}>
+                <div className={styles.barTrack}>
                   <div
-                    className="h-full bg-purple-600 rounded-full transition-all"
+                    className={styles.barFill}
                     style={{ width: `${storage?.usage_percent ?? 0}%` }}
                   />
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className={styles.storageDetail}>
                   {formatBytes(storage?.used_bytes ?? 0)} / {formatBytes(storage?.total_bytes ?? 0)}
                 </p>
               </div>
@@ -98,28 +99,26 @@ export function Dashboard() {
 
       {/* Recent Projects */}
       {projects && projects.length > 0 ? (
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Recent Projects</h2>
-            <Link to="/projects" className="text-sm text-primary-600 hover:text-primary-500">
-              View all
-            </Link>
+        <div className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>Recent Projects</h2>
+            <Link to="/projects" className={styles.viewAll}>View all</Link>
           </div>
-          <div className="space-y-3">
+          <div className={styles.projectList}>
             {projects.slice(0, 5).map((project) => (
               <Link
                 key={project.id}
                 to={`/projects/${project.id}`}
-                className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors"
+                className={styles.projectLink}
               >
-                <div className="flex items-center gap-3">
-                  <FolderOpen className="w-5 h-5 text-primary-500" />
+                <div className={styles.projectInfo}>
+                  <FolderOpen className={styles.projectIcon} />
                   <div>
-                    <p className="font-medium text-gray-900">{project.name}</p>
-                    <p className="text-sm text-gray-500">/{project.endpoint}/</p>
+                    <p className={styles.projectName}>{project.name}</p>
+                    <p className={styles.projectEndpoint}>/{project.endpoint}/</p>
                   </div>
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className={styles.projectFiles}>
                   {project.file_count} file{project.file_count !== 1 ? 's' : ''}
                 </div>
               </Link>
@@ -127,21 +126,18 @@ export function Dashboard() {
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Start</h2>
-          <div className="prose prose-sm text-gray-600">
+        <div className={styles.card}>
+          <h2 className={styles.cardTitle} style={{ marginBottom: '1rem' }}>Quick Start</h2>
+          <div className={styles.quickStartText}>
             <p>Welcome to your Personal CDN! Here's how to get started:</p>
-            <ol className="mt-2 space-y-2">
+            <ol className={styles.quickStartList}>
               <li>Create a new project with a unique endpoint (e.g., "my-images")</li>
               <li>Upload files to your project</li>
               <li>Access files at <code>/cdn/your-endpoint/filename.ext</code></li>
             </ol>
           </div>
-          <Link
-            to="/projects"
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-          >
-            <FolderOpen className="w-4 h-4" />
+          <Link to="/projects" className={styles.goBtn}>
+            <FolderOpen className={styles.goBtnIcon} />
             Go to Projects
           </Link>
         </div>

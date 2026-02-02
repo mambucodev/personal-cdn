@@ -5,6 +5,7 @@ pub mod users;
 pub mod projects;
 pub mod files;
 pub mod aliases;
+pub mod api_keys;
 pub mod system;
 
 use axum::{middleware, Router};
@@ -16,6 +17,7 @@ pub fn api_routes() -> Router<AppState> {
     let protected = Router::new()
         .nest("/user", users::routes())
         .nest("/projects", projects::routes())
+        .nest("/projects/:project_id/keys", api_keys::routes())
         .nest("/files", files::file_routes())
         .nest("/aliases", aliases::routes())
         .nest("/system", system::routes())

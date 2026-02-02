@@ -1,11 +1,14 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, FolderOpen, LogOut, Menu, X } from 'lucide-react'
+import { LayoutDashboard, FolderOpen, LogOut, Menu, X, Sun, Moon } from 'lucide-react'
 import { useState } from 'react'
 
 import { useAuth } from '../../stores/authStore'
+import { useTheme } from '../../stores/themeStore'
+import styles from './Layout.module.scss'
 
 export function Layout() {
   const { user, logout } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
@@ -20,37 +23,30 @@ export function Layout() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className={styles.layout}>
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className={styles.backdrop}
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <aside
-        className={`
-          fixed top-0 left-0 z-50 h-full w-64 bg-white border-r border-gray-200
-          transform transition-transform duration-200 ease-in-out
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0
-        `}
-      >
+      <aside className={`${styles.sidebar} ${sidebarOpen ? styles.open : ''}`}>
         {/* Logo */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200">
-          <span className="text-xl font-bold text-primary-600">Personal CDN</span>
+        <div className={styles.sidebarHeader}>
+          <span className={styles.logo}>Personal CDN</span>
           <button
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden p-1 hover:bg-gray-100 rounded"
+            className={styles.closeSidebar}
           >
-            <X className="w-5 h-5" />
+            <X className={styles.navIcon} />
           </button>
         </div>
 
         {/* Navigation */}
-        <nav className="p-4 space-y-1">
+        <nav className={styles.nav}>
           {navItems.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
@@ -58,54 +54,59 @@ export function Layout() {
               end={to === '/'}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                  isActive
-                    ? 'bg-primary-50 text-primary-700'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`
+                `${styles.navLink} ${isActive ? styles.active : ''}`
               }
             >
-              <Icon className="w-5 h-5" />
+              <Icon className={styles.navIcon} />
               {label}
             </NavLink>
           ))}
         </nav>
 
         {/* User section */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">
-                {user?.username}
-              </p>
-              <p className="text-xs text-gray-500 truncate">{user?.email}</p>
-            </div>
+        <div className={styles.userSection}>
+          <div className={styles.userInfo}>
+            <p className={styles.userName}>{user?.username}</p>
+            <p className={styles.userEmail}>{user?.email}</p>
+          </div>
+          <div className={styles.userActions}>
+            <button
+              onClick={toggleTheme}
+              className={styles.themeBtn}
+              title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            >
+              {theme === 'light' ? (
+                <Moon className={styles.logoutIcon} />
+              ) : (
+                <Sun className={styles.logoutIcon} />
+              )}
+            </button>
             <button
               onClick={handleLogout}
-              className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg"
+              className={styles.logoutBtn}
               title="Logout"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className={styles.logoutIcon} />
             </button>
           </div>
         </div>
       </aside>
 
       {/* Main content */}
-      <div className="lg:pl-64">
+      <div className={styles.main}>
         {/* Top bar (mobile) */}
-        <header className="h-16 bg-white border-b border-gray-200 flex items-center px-4 lg:hidden">
+        <header className={styles.topBar}>
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 hover:bg-gray-100 rounded-lg"
+            className={styles.menuBtn}
           >
-            <Menu className="w-5 h-5" />
+            <Menu className={styles.menuIcon} />
           </button>
-          <span className="ml-4 font-semibold text-gray-900">Personal CDN</span>
+          <span className={styles.topBarTitle}>Personal CDN</span>
         </header>
 
         {/* Page content */}
-        <main className="p-4 lg:p-8">
+        <main className={styles.content}>
           <Outlet />
         </main>
       </div>

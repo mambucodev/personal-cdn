@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 import { useAuth } from '../stores/authStore'
+import styles from './Register.module.scss'
 
 interface RegisterForm {
   username: string
@@ -36,29 +37,19 @@ export function Register() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
+    <div className={styles.page}>
+      <div className={styles.container}>
         <div>
-          <h1 className="text-center text-3xl font-bold text-primary-600">
-            Personal CDN
-          </h1>
-          <h2 className="mt-6 text-center text-2xl font-semibold text-gray-900">
-            Create your account
-          </h2>
+          <h1 className={styles.brand}>Personal CDN</h1>
+          <h2 className={styles.title}>Create your account</h2>
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
-          {error && (
-            <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm">
-              {error}
-            </div>
-          )}
+        <form className={styles.form} onSubmit={handleSubmit(onSubmit)}>
+          {error && <div className={styles.error}>{error}</div>}
 
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700">
-                Username
-              </label>
+          <div className={styles.fields}>
+            <div className={styles.field}>
+              <label htmlFor="username" className={styles.label}>Username</label>
               <input
                 id="username"
                 type="text"
@@ -68,17 +59,15 @@ export function Register() {
                   minLength: { value: 3, message: 'Username must be at least 3 characters' },
                   maxLength: { value: 30, message: 'Username must be at most 30 characters' },
                 })}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className={styles.input}
               />
               {errors.username && (
-                <p className="mt-1 text-sm text-red-600">{errors.username.message}</p>
+                <p className={styles.fieldError}>{errors.username.message}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                Email
-              </label>
+            <div className={styles.field}>
+              <label htmlFor="email" className={styles.label}>Email</label>
               <input
                 id="email"
                 type="email"
@@ -90,18 +79,16 @@ export function Register() {
                     message: 'Invalid email address',
                   },
                 })}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className={styles.input}
               />
               {errors.email && (
-                <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+                <p className={styles.fieldError}>{errors.email.message}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Password
-              </label>
-              <div className="mt-1 relative">
+            <div className={styles.field}>
+              <label htmlFor="password" className={styles.label}>Password</label>
+              <div className={styles.passwordWrapper}>
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
@@ -110,29 +97,27 @@ export function Register() {
                     required: 'Password is required',
                     minLength: { value: 8, message: 'Password must be at least 8 characters' },
                   })}
-                  className="block w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                  className={styles.passwordInput}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3"
+                  className={styles.togglePassword}
                 >
                   {showPassword ? (
-                    <EyeOff className="w-5 h-5 text-gray-400" />
+                    <EyeOff className={styles.toggleIcon} />
                   ) : (
-                    <Eye className="w-5 h-5 text-gray-400" />
+                    <Eye className={styles.toggleIcon} />
                   )}
                 </button>
               </div>
               {errors.password && (
-                <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+                <p className={styles.fieldError}>{errors.password.message}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">
-                Confirm Password
-              </label>
+            <div className={styles.field}>
+              <label htmlFor="confirmPassword" className={styles.label}>Confirm Password</label>
               <input
                 id="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
@@ -141,31 +126,25 @@ export function Register() {
                   required: 'Please confirm your password',
                   validate: (value) => value === password || 'Passwords do not match',
                 })}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                className={styles.input}
               />
               {errors.confirmPassword && (
-                <p className="mt-1 text-sm text-red-600">{errors.confirmPassword.message}</p>
+                <p className={styles.fieldError}>{errors.confirmPassword.message}</p>
               )}
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <button type="submit" disabled={isSubmitting} className={styles.submitBtn}>
             {isSubmitting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className={`${styles.spinner} animate-spin`} />
             ) : (
               'Create account'
             )}
           </button>
 
-          <p className="text-center text-sm text-gray-600">
+          <p className={styles.footer}>
             Already have an account?{' '}
-            <Link to="/login" className="text-primary-600 hover:text-primary-500 font-medium">
-              Sign in
-            </Link>
+            <Link to="/login" className={styles.link}>Sign in</Link>
           </p>
         </form>
       </div>

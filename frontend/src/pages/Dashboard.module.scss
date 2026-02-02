@@ -1,0 +1,237 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-6;
+}
+
+.heading {
+  font-size: $text-2xl;
+  font-weight: $font-bold;
+  color: var(--text-primary);
+}
+
+// Loading
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 16rem;
+}
+
+.loadingIcon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--primary);
+}
+
+// Stats grid
+.statsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $spacing-6;
+
+  @include md {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.statCard {
+  background: var(--bg-primary);
+  border-radius: $radius-lg;
+  border: 1px solid var(--border);
+  padding: $spacing-6;
+}
+
+.statContent {
+  display: flex;
+  align-items: center;
+  gap: $spacing-4;
+}
+
+.statIconWrapper {
+  padding: $spacing-3;
+  border-radius: $radius-lg;
+
+  &.primary {
+    background: var(--primary-light);
+  }
+  &.success {
+    background: var(--success-light);
+  }
+  &.purple {
+    background: var(--purple-light);
+  }
+}
+
+.statIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+
+  &.primary {
+    color: var(--primary);
+  }
+  &.success {
+    color: var(--success);
+  }
+  &.purple {
+    color: var(--purple);
+  }
+}
+
+.statInfo {
+  flex: 1;
+}
+
+.statLabel {
+  font-size: $text-sm;
+  color: var(--text-secondary);
+}
+
+.statValue {
+  font-size: $text-2xl;
+  font-weight: $font-bold;
+  color: var(--text-primary);
+}
+
+// Storage bar
+.storageBar {
+  margin-top: $spacing-2;
+}
+
+.barTrack {
+  height: 0.5rem;
+  background: var(--bg-tertiary);
+  border-radius: $radius-full;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: var(--purple);
+  border-radius: $radius-full;
+  transition: width $transition-normal;
+}
+
+.storageDetail {
+  font-size: $text-xs;
+  color: var(--text-secondary);
+  margin-top: $spacing-1;
+}
+
+// Recent projects
+.card {
+  background: var(--bg-primary);
+  border-radius: $radius-lg;
+  border: 1px solid var(--border);
+  padding: $spacing-6;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $spacing-4;
+}
+
+.cardTitle {
+  font-size: $text-lg;
+  font-weight: $font-semibold;
+  color: var(--text-primary);
+}
+
+.viewAll {
+  font-size: $text-sm;
+  color: var(--primary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--primary-hover);
+  }
+}
+
+.projectList {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-3;
+}
+
+.projectLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-3;
+  border-radius: $radius-lg;
+  text-decoration: none;
+  transition: background-color $transition-fast;
+
+  &:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.projectInfo {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.projectIcon {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--primary);
+}
+
+.projectName {
+  font-weight: $font-medium;
+  color: var(--text-primary);
+}
+
+.projectEndpoint {
+  font-size: $text-sm;
+  color: var(--text-secondary);
+}
+
+.projectFiles {
+  font-size: $text-sm;
+  color: var(--text-secondary);
+}
+
+// Quick start
+.quickStartText {
+  font-size: $text-sm;
+  color: var(--text-secondary);
+  line-height: $leading-normal;
+}
+
+.quickStartList {
+  margin-top: $spacing-2;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-2;
+  padding-left: $spacing-6;
+  list-style: decimal;
+}
+
+.goBtn {
+  margin-top: $spacing-4;
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+  padding: $spacing-2 $spacing-4;
+  background: var(--primary);
+  color: var(--text-inverse);
+  border: none;
+  border-radius: $radius-lg;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color $transition-fast;
+
+  &:hover {
+    background: var(--primary-hover);
+  }
+}
+
+.goBtnIcon {
+  width: 1rem;
+  height: 1rem;
+}
