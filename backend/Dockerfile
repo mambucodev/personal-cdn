@@ -3,9 +3,6 @@ FROM rust:1.75-bookworm AS builder
 
 WORKDIR /app
 
-# Install SQLx CLI for migrations
-RUN cargo install sqlx-cli --no-default-features --features sqlite
-
 # Copy manifests
 COPY Cargo.toml Cargo.lock* ./
 
