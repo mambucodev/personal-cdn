@@ -22,23 +22,45 @@ RUN npm run build
 # Production stage
 FROM nginx:alpine
 
-# Copy custom nginx config
-COPY --from=builder /app/dist /usr/share/nginx/html
+RUN apk add --no-cache curl
 
-# Create nginx config for SPA
+# Copy built assets
+COPY --from=builder /app/dist /usr/share/nginx/html/dashboard
+
+# Create nginx config for SPA at /dashboard
 RUN echo 'server { \
     listen 80; \
     root /usr/share/nginx/html; \
-    index index.html; \
-    location / { \
-        try_files $uri $uri/ /index.html; \
+    \
+    gzip on; \
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml text/javascript image/svg+xml; \
+    gzip_min_length 256; \
+    \
+    location /dashboard/ { \
+        alias /usr/share/nginx/html/dashboard/; \
+        try_files $uri $uri/ /dashboard/index.html; \
     } \
-    location /assets { \
+    \
+    location /dashboard { \
+        return 301 /dashboard/; \
+    } \
+    \
+    location /dashboard/assets/ { \
+        alias /usr/share/nginx/html/dashboard/assets/; \
         expires 1y; \
         add_header Cache-Control "public, immutable"; \
+    } \
+    \
+    location = /health { \
+        access_log off; \
+        return 200 "ok"; \
+        add_header Content-Type text/plain; \
     } \
 }' > /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=5s \
+  CMD curl -f http://localhost:80/health || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

@@ -1,13 +1,8 @@
-version: '3.8'
-
 services:
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: cdn-backend
-    ports:
-      - "8080:8080"
     environment:
       - HOST=0.0.0.0
       - PORT=8080
@@ -36,13 +31,16 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_API_URL=${API_URL:-http://localhost:8080}
-    container_name: cdn-frontend
-    ports:
-      - "3000:80"
     depends_on:
       backend:
         condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
 
 volumes:
   db_data:

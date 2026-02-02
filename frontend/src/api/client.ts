@@ -61,7 +61,7 @@ api.interceptors.response.use(
           localStorage.removeItem('cdn_access_token')
           localStorage.removeItem('cdn_refresh_token')
           clearAuthToken()
-          window.location.href = '/login'
+          window.location.href = '/dashboard/login'
         }
       }
     }
