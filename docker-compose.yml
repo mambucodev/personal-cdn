@@ -8,10 +8,10 @@ services:
       - PORT=8080
       - DATABASE_URL=sqlite:/data/cdn.db?mode=rwc
       - STORAGE_PATH=/storage/files
-      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
-      - JWT_ACCESS_EXPIRY=15m
-      - JWT_REFRESH_EXPIRY=7d
-      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_ACCESS_EXPIRY=${JWT_ACCESS_EXPIRY:-15m}
+      - JWT_REFRESH_EXPIRY=${JWT_REFRESH_EXPIRY:-7d}
+      - CORS_ORIGIN=${CORS_ORIGIN}
       - MAX_UPLOAD_SIZE=${MAX_UPLOAD_SIZE:-52428800}
       - RUST_LOG=info
     volumes:
